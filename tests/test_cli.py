@@ -41,9 +41,7 @@ def test_parser_defaults() -> None:
     assert args.profile is None
     assert args.title is None
     assert args.color is None
-    overridden = build_parser().parse_args(
-        [*_BASE, "--text", "hi", "--timeout", "2.5", "--color", "#00ff00"]
-    )
+    overridden = build_parser().parse_args([*_BASE, "--text", "hi", "--timeout", "2.5", "--color", "#00ff00"])
     assert overridden.timeout == 2.5
     assert overridden.color == "00FF00"
 
@@ -62,12 +60,7 @@ def test_text_calls_send_message() -> None:
     client = MagicMock()
     with patch("lupaxa.teamsit.cli.Teamsit", return_value=client) as ctor:
         assert main([*_BASE, "--title", "Deploy", "--color", "0078D4", "--text", "hi"]) == 0
-    ctor.assert_called_once_with(
-        WEBHOOK,
-        title="Deploy",
-        color="0078D4",
-        timeout=10.0,
-    )
+    ctor.assert_called_once_with(WEBHOOK, title="Deploy", color="0078D4", timeout=10.0)
     client.send_message.assert_called_once_with("hi")
 
 
@@ -89,7 +82,7 @@ def test_profile_fills_client_and_flags_override(tmp_path: Path) -> None:
                 "    title: Alerts",
                 "    color: FF0000",
                 "    timeout: 15",
-            ],
+            ]
         ),
         encoding="utf-8",
     )
@@ -110,20 +103,12 @@ def test_profile_fills_client_and_flags_override(tmp_path: Path) -> None:
             )
             == 0
         )
-    ctor.assert_called_once_with(
-        WEBHOOK,
-        title="Other",
-        color="FF0000",
-        timeout=15.0,
-    )
+    ctor.assert_called_once_with(WEBHOOK, title="Other", color="FF0000", timeout=15.0)
 
 
 def test_unknown_profile_exits_two(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = tmp_path / "teamsit.yml"
-    path.write_text(
-        f"profiles:\n  testing:\n    webhook_url: {WEBHOOK}\n",
-        encoding="utf-8",
-    )
+    path.write_text(f"profiles:\n  testing:\n    webhook_url: {WEBHOOK}\n", encoding="utf-8")
     assert main(["-p", "missing", "--config", str(path), "--text", "hi"]) == 2
     assert "profile not found" in capsys.readouterr().err
 
@@ -139,10 +124,7 @@ def test_validate_success_and_failure() -> None:
 
 
 def test_value_error_uses_program_prefix(capsys: pytest.CaptureFixture[str]) -> None:
-    with (
-        patch("lupaxa.teamsit.cli.Teamsit", side_effect=ValueError("bad webhook")),
-        patch("lupaxa.teamsit.cli.sys.argv", ["/path/to/teamsit"]),
-    ):
+    with patch("lupaxa.teamsit.cli.Teamsit", side_effect=ValueError("bad webhook")), patch("lupaxa.teamsit.cli.sys.argv", ["/path/to/teamsit"]):
         assert main([*_BASE, "--text", "hi"]) == 1
     assert capsys.readouterr().err == "teamsit: bad webhook\n"
 

@@ -68,15 +68,7 @@ def load_profile(name: str, path: Path | None = None) -> Profile:
     )
 
 
-def resolve_settings(
-    *,
-    profile_name: str | None,
-    config_path: Path | None,
-    webhook_url: str | None,
-    title: str | None,
-    color: str | None,
-    timeout: float | None,
-) -> ResolvedSettings:
+def resolve_settings(*, profile_name: str | None, config_path: Path | None, webhook_url: str | None, title: str | None, color: str | None, timeout: float | None) -> ResolvedSettings:
     """Merge CLI values over an optional profile.
 
     A passed CLI value wins. ``timeout`` falls back to ``DEFAULT_TIMEOUT``.
@@ -100,12 +92,7 @@ def resolve_settings(
         resolved_timeout = profile.timeout
     else:
         resolved_timeout = DEFAULT_TIMEOUT
-    return ResolvedSettings(
-        webhook_url=resolved_webhook,
-        title=_pick(title, None if profile is None else profile.title),
-        color=resolved_color,
-        timeout=resolved_timeout,
-    )
+    return ResolvedSettings(webhook_url=resolved_webhook, title=_pick(title, None if profile is None else profile.title), color=resolved_color, timeout=resolved_timeout)
 
 
 def _pick(cli_value: str | None, profile_value: str | None) -> str | None:

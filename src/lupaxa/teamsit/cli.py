@@ -46,53 +46,17 @@ def _program_name(argv0: str) -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the ``teamsit`` argument parser."""
-    parser = argparse.ArgumentParser(
-        description="Send a Microsoft Teams message through an incoming webhook.",
-    )
-    parser.add_argument(
-        "-w",
-        "--webhook",
-        default=None,
-        metavar="URL",
-        help="Teams incoming webhook URL (overrides the profile)",
-    )
-    parser.add_argument(
-        "-p",
-        "--profile",
-        default=None,
-        metavar="NAME",
-        help="Profile name in the config file",
-    )
-    parser.add_argument(
-        "--config",
-        default=None,
-        metavar="PATH",
-        help="Config file (default: ~/.teamsit.yml)",
-    )
+    parser = argparse.ArgumentParser(description="Send a Microsoft Teams message through an incoming webhook.")
+    parser.add_argument("-w", "--webhook", default=None, metavar="URL", help="Teams incoming webhook URL (overrides the profile)")
+    parser.add_argument("-p", "--profile", default=None, metavar="NAME", help="Profile name in the config file")
+    parser.add_argument("--config", default=None, metavar="PATH", help="Config file (default: ~/.teamsit.yml)")
     parser.add_argument("--title", default=None, help="Card title")
-    parser.add_argument(
-        "--color",
-        type=_color,
-        default=None,
-        metavar="HEX",
-        help="Theme color as 6-digit hex (default: 00FF00)",
-    )
-    parser.add_argument(
-        "-T",
-        "--timeout",
-        type=_positive_timeout,
-        default=None,
-        metavar="SECONDS",
-        help=f"Request timeout in seconds (default: {DEFAULT_TIMEOUT:g})",
-    )
+    parser.add_argument("--color", type=_color, default=None, metavar="HEX", help="Theme color as 6-digit hex (default: 00FF00)")
+    parser.add_argument("-T", "--timeout", type=_positive_timeout, default=None, metavar="SECONDS", help=f"Request timeout in seconds (default: {DEFAULT_TIMEOUT:g})")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("-t", "--text", help="Message text")
     mode.add_argument("--card", help="MessageCard JSON object")
-    mode.add_argument(
-        "--validate",
-        action="store_true",
-        help="Send a validation message",
-    )
+    mode.add_argument("--validate", action="store_true", help="Send a validation message")
     parser.add_argument("--version", action="version", version=get_version())
     return parser
 
@@ -107,20 +71,8 @@ def main(argv: list[str] | None = None) -> int:
 
     config_path = Path(args.config).expanduser() if args.config else None
     try:
-        settings = resolve_settings(
-            profile_name=args.profile,
-            config_path=config_path,
-            webhook_url=args.webhook,
-            title=args.title,
-            color=args.color,
-            timeout=args.timeout,
-        )
-        client = Teamsit(
-            settings.webhook_url,
-            title=settings.title,
-            color=settings.color,
-            timeout=settings.timeout,
-        )
+        settings = resolve_settings(profile_name=args.profile, config_path=config_path, webhook_url=args.webhook, title=args.title, color=args.color, timeout=args.timeout)
+        client = Teamsit(settings.webhook_url, title=settings.title, color=settings.color, timeout=settings.timeout)
         if args.validate:
             if not client.validate():
                 print(f"{_program_name(sys.argv[0])}: invalid webhook URL", file=sys.stderr)

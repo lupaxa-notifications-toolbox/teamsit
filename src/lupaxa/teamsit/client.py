@@ -28,9 +28,7 @@ def is_teams_webhook(url: str) -> bool:
     if not url.startswith("https://"):
         return False
     host, separator, path = url.removeprefix("https://").partition("/")
-    return (
-        bool(separator) and host.endswith(".webhook.office.com") and path.startswith("webhookb2/")
-    )
+    return bool(separator) and host.endswith(".webhook.office.com") and path.startswith("webhookb2/")
 
 
 def normalize_color(value: object) -> str:
@@ -46,39 +44,23 @@ def normalize_color(value: object) -> str:
 class Teamsit:
     """Send messages through a Microsoft Teams incoming webhook."""
 
-    def __init__(
-        self,
-        webhook_url: str,
-        *,
-        title: str | None = None,
-        color: str = DEFAULT_COLOR,
-        timeout: float = DEFAULT_TIMEOUT,
-    ) -> None:
+    def __init__(self, webhook_url: str, *, title: str | None = None, color: str = DEFAULT_COLOR, timeout: float = DEFAULT_TIMEOUT) -> None:
         """Store webhook settings after the URL passes validation."""
         if not webhook_url:
             raise ValueError("Webhook URL required")
         if not is_teams_webhook(webhook_url):
-            raise ValueError(
-                f"Invalid webhook URL: {webhook_url} - should start with {WEBHOOK_PREFIX}"
-                " or use a .webhook.office.com/webhookb2/ address"
-            )
+            raise ValueError(f"Invalid webhook URL: {webhook_url} - should start with {WEBHOOK_PREFIX} or use a .webhook.office.com/webhookb2/ address")
         self.webhook_url = webhook_url
         self.title = None if title is None else _require_text(title, "title")
         self.color = normalize_color(color)
         self.timeout = _require_timeout(timeout)
         if not self.valid_webhook(self.webhook_url):
-            raise ValueError(
-                f"Invalid webhook URL: {self.webhook_url} - please check your configuration"
-            )
+            raise ValueError(f"Invalid webhook URL: {self.webhook_url} - please check your configuration")
 
     def valid_webhook(self, url: str) -> bool:
         """Return whether ``url`` answers without a redirect."""
         try:
-            response = requests.head(
-                url,
-                allow_redirects=False,
-                timeout=self.timeout,
-            )
+            response = requests.head(url, allow_redirects=False, timeout=self.timeout)
         except requests.RequestException:
             return False
         return response.status_code not in _REDIRECT_STATUSES
@@ -124,19 +106,11 @@ class Teamsit:
     def send_payload(self, payload: dict[str, JsonValue]) -> bool:
         """POST ``payload`` as JSON, filling card type and theme color."""
         body = _with_defaults(payload, self.color)
-        response = requests.post(
-            self.webhook_url,
-            headers={"Content-Type": "application/json"},
-            json=body,
-            timeout=self.timeout,
-            allow_redirects=False,
-        )
+        response = requests.post(self.webhook_url, headers={"Content-Type": "application/json"}, json=body, timeout=self.timeout, allow_redirects=False)
         if response.status_code == 200:
             return True
         if response.status_code in _REDIRECT_STATUSES:
-            raise ValueError(
-                f"Invalid webhook URL: {self.webhook_url} - please check your configuration"
-            )
+            raise ValueError(f"Invalid webhook URL: {self.webhook_url} - please check your configuration")
         if not response.text:
             raise ValueError(f"Unknown error for webhook URL: {self.webhook_url}")
         raise ValueError(response.text)

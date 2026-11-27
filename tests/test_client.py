@@ -50,30 +50,18 @@ def test_accepted_webhook_shapes(url: str) -> None:
 
 
 def test_redirect_on_head_is_rejected() -> None:
-    with (
-        patch("lupaxa.teamsit.client.requests.head", return_value=_response(302)),
-        pytest.raises(ValueError, match="please check your configuration"),
-    ):
+    with patch("lupaxa.teamsit.client.requests.head", return_value=_response(302)), pytest.raises(ValueError, match="please check your configuration"):
         Teamsit(WEBHOOK)
 
 
 def test_head_error_is_rejected() -> None:
-    with (
-        patch(
-            "lupaxa.teamsit.client.requests.head",
-            side_effect=requests.ConnectionError("down"),
-        ),
-        pytest.raises(ValueError, match="please check your configuration"),
-    ):
+    with patch("lupaxa.teamsit.client.requests.head", side_effect=requests.ConnectionError("down")), pytest.raises(ValueError, match="please check your configuration"):
         Teamsit(WEBHOOK)
 
 
 def test_send_message_posts_card_defaults() -> None:
     client = _client()
-    with patch(
-        "lupaxa.teamsit.client.requests.post",
-        return_value=_response(200),
-    ) as post:
+    with patch("lupaxa.teamsit.client.requests.post", return_value=_response(200)) as post:
         assert client.send_message("Hello\\nthere") is True
     body = post.call_args.kwargs["json"]
     assert body["@type"] == "MessageCard"
@@ -87,10 +75,7 @@ def test_send_message_posts_card_defaults() -> None:
 
 def test_send_message_uses_title_and_color() -> None:
     client = _client(title="Deploy", color="#00ff00")
-    with patch(
-        "lupaxa.teamsit.client.requests.post",
-        return_value=_response(200),
-    ) as post:
+    with patch("lupaxa.teamsit.client.requests.post", return_value=_response(200)) as post:
         client.send_message("shipped")
     body = post.call_args.kwargs["json"]
     assert body["themeColor"] == "00FF00"
@@ -107,10 +92,7 @@ def test_send_is_alias() -> None:
 
 def test_send_card() -> None:
     client = _client(color="112233")
-    with patch(
-        "lupaxa.teamsit.client.requests.post",
-        return_value=_response(200),
-    ) as post:
+    with patch("lupaxa.teamsit.client.requests.post", return_value=_response(200)) as post:
         assert client.send_card('{"summary": "Custom"}') is True
     body = post.call_args.kwargs["json"]
     assert body["summary"] == "Custom"
@@ -132,10 +114,7 @@ def test_card_must_be_object() -> None:
 
 def test_payload_color_wins_over_default() -> None:
     client = _client(color="00FF00")
-    with patch(
-        "lupaxa.teamsit.client.requests.post",
-        return_value=_response(200),
-    ) as post:
+    with patch("lupaxa.teamsit.client.requests.post", return_value=_response(200)) as post:
         client.send_payload({"summary": "hi", "themeColor": "ABCDEF"})
     assert post.call_args.kwargs["json"]["themeColor"] == "ABCDEF"
 
@@ -150,37 +129,19 @@ def test_payload_color_wins_over_default() -> None:
 )
 def test_post_errors(status: int, text: str, match: str) -> None:
     client = _client()
-    with (
-        patch(
-            "lupaxa.teamsit.client.requests.post",
-            return_value=_response(status, text),
-        ),
-        pytest.raises(ValueError, match=match),
-    ):
+    with patch("lupaxa.teamsit.client.requests.post", return_value=_response(status, text)), pytest.raises(ValueError, match=match):
         client.send_message("hi")
 
 
 def test_request_exception_propagates() -> None:
     client = _client()
-    with (
-        patch(
-            "lupaxa.teamsit.client.requests.post",
-            side_effect=requests.Timeout("slow"),
-        ),
-        pytest.raises(requests.Timeout),
-    ):
+    with patch("lupaxa.teamsit.client.requests.post", side_effect=requests.Timeout("slow")), pytest.raises(requests.Timeout):
         client.send_message("hi")
 
 
 def test_validate_sends_message() -> None:
     client = _client(title="Alerts")
-    with (
-        patch("lupaxa.teamsit.client.requests.head", return_value=_response(200)),
-        patch(
-            "lupaxa.teamsit.client.requests.post",
-            return_value=_response(200),
-        ) as post,
-    ):
+    with patch("lupaxa.teamsit.client.requests.head", return_value=_response(200)), patch("lupaxa.teamsit.client.requests.post", return_value=_response(200)) as post:
         assert client.validate() is True
     body = post.call_args.kwargs["json"]
     assert body["sections"][0]["text"] == "This is a validation message"
